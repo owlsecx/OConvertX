@@ -44,7 +44,6 @@ OConvertX is a multi-format data conversion workbench for encoding, decoding, an
 
 ```bash
 ./OConvertX
-./OConvertX --help
 ```
 
 ---

@@ -1,0 +1,14 @@
+#!/usr/bin/env xdg-open
+
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OConvertX
+GenericName=Link OConvertX
+Comment=Multi-format data encoder/decoder supporting 20 conversion methods including Hex, Base64, Morse, and URL.
+Exec=/usr/bin/OConvertX
+Icon=/usr/share/icons/Owl.png
+Terminal=false
+Categories=OCore;
+Keywords=OConvertX;owlsec;security;forensics;
+StartupNotify=true

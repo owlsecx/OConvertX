@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oconvertx"
+version = "1.0"
+description = "Advanced data encoder / decoder suite — bidirectional conversions across hex, binary, ASCII, Base64/32/58/85/91, URL, HTML entities and encodings, classical ciphers, JWT decode, hashing, number and colour conversion, with history, pipeline chaining and export"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "GPL-3.0" }
+authors = [{ name = "khaled.s.haddad" }]
+keywords = ["encoder", "decoder", "base64", "cipher", "conversion", "forensics", "owlsec"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+[project.urls]
+Homepage = "https://owlsec.org"
+
+[project.scripts]
+OConvertX = "oconvertx.entry_point:main"
+
+[tool.setuptools]
+packages = ["oconvertx"]

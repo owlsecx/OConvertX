@@ -8,7 +8,7 @@ version = "1.0"
 description = "Advanced data encoder / decoder suite — bidirectional conversions across hex, binary, ASCII, Base64/32/58/85/91, URL, HTML entities and encodings, classical ciphers, JWT decode, hashing, number and colour conversion, with history, pipeline chaining and export"
 readme = "README.md"
 requires-python = ">=3.8"
-license = { text = "GPL-3.0" }
+license = { text = "GPL-3.0-only" }
 authors = [{ name = "khaled.s.haddad" }]
 keywords = ["encoder", "decoder", "base64", "cipher", "conversion", "forensics", "owlsec"]
 classifiers = [

@@ -41,7 +41,7 @@ FONT_SUB    = ("Consolas", 11)
 
 # ─── METADATA ────────────────────────────────────────────────
 TOOL_NAME = "OConvertX"
-VERSION   = "v1.0"
+VERSION   = "v2.0.0"
 DEV       = "khaled.s.haddad"
 SITE      = "owlsec.org"
 YEAR      = "2026"
@@ -71,10 +71,11 @@ BRAILLE: Dict[str, str] = {
     'a':'⠁','b':'⠃','c':'⠉','d':'⠙','e':'⠑','f':'⠋','g':'⠛','h':'⠓','i':'⠊','j':'⠚',
     'k':'⠅','l':'⠇','m':'⠍','n':'⠝','o':'⠕','p':'⠏','q':'⠟','r':'⠗','s':'⠎','t':'⠞',
     'u':'⠥','v':'⠧','w':'⠺','x':'⠭','y':'⠽','z':'⠵',
-    '1':'⠂','2':'⠆','3':'⠒','4':'⠲','5':'⠢','6':'⠖','7':'⠶','8':'⠦','9':'⠔','0':'⠴',
     ' ':'⠀','.':'⠲',',':'⠂','?':'⠦','!':'⠖',
 }
 BRAILLE_INV: Dict[str, str] = {v: k for k, v in BRAILLE.items()}
+BRAILLE_NUMBER = '⠼'      # the letters a-j that follow are the digits 1-9 and 0
+BRAILLE_LETTER = '⠰'      # ends a number in front of a letter a-j
 
 # ─── BACON CIPHER ────────────────────────────────────────────
 BACON: Dict[str, str] = {

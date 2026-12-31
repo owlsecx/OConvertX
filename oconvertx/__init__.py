@@ -5,7 +5,7 @@
 #  Purpose   : Multi-format encoding, decoding, analysis & crypto
 #  Developer : khaled.s.haddad
 #  Website   : owlsec.org
-#  Version   : v1.0
+#  Version   : v2.0.0
 #  Year      : 2026
 #  OS Target : OWL OS (Debian-based Linux)
 # ============================================================

@@ -1,5 +1,5 @@
 from .deps import Dict, base64, binascii, codecs, datetime, difflib, hashlib, hmac, html, ipaddress, json, random, re, string, time, timezone, urllib, uuid, zlib
-from .constants import BACON, BACON_INV, BRAILLE, BRAILLE_INV, MORSE, MORSE_INV, NATO, _LOREM_WORDS
+from .constants import BACON, BACON_INV, BRAILLE, BRAILLE_INV, BRAILLE_LETTER, BRAILLE_NUMBER, MORSE, MORSE_INV, NATO, _LOREM_WORDS
 
 # ═══════════════════════════════════════════════════════════════
 #  CONVERSION ENGINE  — pure static methods, no GUI deps
@@ -24,14 +24,14 @@ class ConvEngine:
     # ── TEXT ↔ BINARY ────────────────────────────────────────
     @staticmethod
     def text_to_binary(t: str) -> str:
-        return " ".join(format(ord(c), "08b") for c in t)
+        return " ".join(format(b, "08b") for b in t.encode("utf-8"))
 
     @staticmethod
     def binary_to_text(b: str) -> str:
         b = re.sub(r"\s+", "", b)
         if len(b) % 8:
             raise ValueError(f"Binary length {len(b)} is not a multiple of 8.")
-        return "".join(chr(int(b[i:i+8], 2)) for i in range(0, len(b), 8))
+        return bytes(int(b[i:i+8], 2) for i in range(0, len(b), 8)).decode("utf-8")
 
     # ── TEXT ↔ ASCII DECIMAL ─────────────────────────────────
     @staticmethod
@@ -231,7 +231,7 @@ class ConvEngine:
     def atbash(t: str) -> str:
         result = []
         for c in t:
-            if c.isalpha():
+            if c.isascii() and c.isalpha():
                 base = ord("A") if c.isupper() else ord("a")
                 result.append(chr(base + 25 - (ord(c) - base)))
             else:
@@ -242,7 +242,7 @@ class ConvEngine:
     def caesar_encode(t: str, shift: int = 13) -> str:
         result = []
         for c in t:
-            if c.isalpha():
+            if c.isascii() and c.isalpha():
                 base = ord("A") if c.isupper() else ord("a")
                 result.append(chr((ord(c) - base + shift) % 26 + base))
             else:
@@ -267,7 +267,7 @@ class ConvEngine:
         result = []
         ki = 0
         for c in t:
-            if c.isalpha():
+            if c.isascii() and c.isalpha():
                 base = ord("A") if c.isupper() else ord("a")
                 shift = ord(key[ki % len(key)]) - ord("A")
                 result.append(chr((ord(c) - base + shift) % 26 + base))
@@ -282,7 +282,7 @@ class ConvEngine:
         result = []
         ki = 0
         for c in t:
-            if c.isalpha():
+            if c.isascii() and c.isalpha():
                 base = ord("A") if c.isupper() else ord("a")
                 shift = ord(key[ki % len(key)]) - ord("A")
                 result.append(chr((ord(c) - base - shift) % 26 + base))
@@ -307,21 +307,41 @@ class ConvEngine:
     # ── BRAILLE ─────────────────────────────────────────────
     @staticmethod
     def text_to_braille(t: str) -> str:
-        return "".join(BRAILLE.get(c.lower(), c) for c in t)
+        out, number = [], False
+        for c in t.lower():
+            if c in "0123456789":
+                if not number:
+                    out.append(BRAILLE_NUMBER)
+                out.append(BRAILLE["jabcdefghi"[int(c)]])
+                number = True
+                continue
+            if number and c in "abcdefghij":
+                out.append(BRAILLE_LETTER)
+            number = False
+            out.append(BRAILLE.get(c, c))
+        return "".join(out)
 
     @staticmethod
     def braille_to_text(b: str) -> str:
-        return "".join(BRAILLE_INV.get(c, c) for c in b)
+        out, number = [], False
+        for c in b:
+            if c in (BRAILLE_NUMBER, BRAILLE_LETTER):
+                number = c == BRAILLE_NUMBER
+                continue
+            letter = BRAILLE_INV.get(c, c)
+            number = number and letter in tuple("abcdefghij")
+            out.append(str("jabcdefghi".index(letter)) if number else letter)
+        return "".join(out)
 
     # ── BACON CIPHER ────────────────────────────────────────
     @staticmethod
     def text_to_bacon(t: str) -> str:
-        return " ".join(BACON.get(c.upper(), "?") for c in t if c.isalpha())
+        words = (" ".join(BACON[c.upper()] for c in w if c.isascii() and c.isalpha()) for w in t.split())
+        return " / ".join(w for w in words if w)
 
     @staticmethod
     def bacon_to_text(b: str) -> str:
-        tokens = b.upper().split()
-        return "".join(BACON_INV.get(tok, "?") for tok in tokens)
+        return " ".join("".join(BACON_INV.get(tok, "?") for tok in w.split()) for w in b.upper().split("/"))
 
     # ── NATO ALPHABET ────────────────────────────────────────
     @staticmethod
@@ -341,7 +361,7 @@ class ConvEngine:
 
     @staticmethod
     def num_dec_to_hex(n: str) -> str:
-        return hex(int(n.strip()))[2:].upper()
+        return format(int(n.strip()), "X")
 
     @staticmethod
     def num_hex_to_dec(h: str) -> str:
@@ -349,7 +369,7 @@ class ConvEngine:
 
     @staticmethod
     def num_dec_to_bin(n: str) -> str:
-        return bin(int(n.strip()))[2:]
+        return format(int(n.strip()), "b")
 
     @staticmethod
     def num_bin_to_dec(b: str) -> str:
@@ -357,7 +377,7 @@ class ConvEngine:
 
     @staticmethod
     def num_dec_to_oct(n: str) -> str:
-        return oct(int(n.strip()))[2:]
+        return format(int(n.strip()), "o")
 
     @staticmethod
     def num_oct_to_dec(o: str) -> str:
@@ -370,11 +390,12 @@ class ConvEngine:
             n = int(t.strip())
         except ValueError:
             raise ValueError("Input must be a decimal integer.")
+        sign = "-" if n < 0 else ""
         lines = [
             f"Decimal  (10) : {n}",
-            f"Hexadecimal   : 0x{n:X}",
-            f"Octal     (8) : 0o{oct(n)[2:]}",
-            f"Binary    (2) : {bin(n)[2:]}",
+            f"Hexadecimal   : {sign}0x{abs(n):X}",
+            f"Octal     (8) : {sign}0o{abs(n):o}",
+            f"Binary    (2) : {n:b}",
             f"Base 36       : {ConvEngine._to_base(n, 36).upper()}",
         ]
         return "\n".join(lines)
@@ -478,7 +499,7 @@ class ConvEngine:
                     f"Wildcard  : {net.hostmask}",
                     f"Host addr : {ifc.ip}",
                     f"Prefix    : /{net.prefixlen}",
-                    f"Hosts     : {net.num_addresses - 2 if net.version == 4 else net.num_addresses}",
+                    f"Hosts     : {net.num_addresses - 2 if net.version == 4 and net.prefixlen < 31 else net.num_addresses}",
                     f"Version   : IPv{net.version}",
                     f"Private   : {net.is_private}",
                 ]
@@ -502,12 +523,16 @@ class ConvEngine:
     @staticmethod
     def unix_to_datetime(t: str) -> str:
         ts = float(t.strip())
+        note = ""
+        if abs(ts) >= 1e11:                      # seconds would be after the year 5138
+            ts /= 1000
+            note = "  (input read as milliseconds)"
         dt_utc = datetime.fromtimestamp(ts, tz=timezone.utc)
         dt_loc = datetime.fromtimestamp(ts)
         return (
-            f"Unix      : {int(ts)}\n"
+            f"Unix      : {int(ts)}{note}\n"
             f"UTC       : {dt_utc.strftime('%Y-%m-%d %H:%M:%S UTC')}\n"
-            f"Local     : {dt_loc.strftime('%Y-%m-%d %H:%M:%S')}\n"
+            f"Local     : {dt_loc.astimezone().strftime('%Y-%m-%d %H:%M:%S %Z')}\n"
             f"ISO 8601  : {dt_utc.isoformat()}"
         )
 
@@ -525,10 +550,15 @@ class ConvEngine:
             try:
                 dt = datetime.strptime(t, fmt)
                 ts = int(dt.timestamp())
+                utc = int(dt.replace(tzinfo=timezone.utc).timestamp())
                 return (
                     f"Input     : {t}\n"
+                    f"Read as local time ({dt.astimezone().strftime('%Z')})\n"
                     f"Unix      : {ts}\n"
-                    f"Milliseconds: {ts * 1000}"
+                    f"Milliseconds: {ts * 1000}\n"
+                    f"Read as UTC\n"
+                    f"Unix      : {utc}\n"
+                    f"Milliseconds: {utc * 1000}"
                 )
             except ValueError:
                 continue

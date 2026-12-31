@@ -24,6 +24,7 @@ class OConvertX(tk.Tk):
         self._load_config()
         self._setup_styles()
         self._build_ui()
+        self._hist_rows = {}          # row of the history table -> its record
         self._load_session()
         self._bind_shortcuts()
 
@@ -47,10 +48,10 @@ class OConvertX(tk.Tk):
                 data = json.loads(SES_FILE.read_text(encoding="utf-8"))
                 self._history = data.get("history", [])
                 for rec in self._history:
-                    self._hist_tree.insert("end", "",
+                    self._hist_rows[self._hist_tree.insert("", "end",
                         values=(rec["ts"], rec["method"],
                                 rec["input"][:60] + ("…" if len(rec["input"]) > 60 else ""),
-                                rec["output"][:60] + ("…" if len(rec["output"]) > 60 else "")))
+                                rec["output"][:60] + ("…" if len(rec["output"]) > 60 else "")))] = rec
                 method = data.get("last_method", CONV_LABELS[0])
                 if method in CONV_LABELS:
                     self._v_conv.set(method)
@@ -501,8 +502,8 @@ class OConvertX(tk.Tk):
             ("TEXT ↔ HEX",    [("Hello",          "Text→Hex",     "48656c6c6f"),
                                 ("48656c6c6f",     "Hex→Text",     "Hello")]),
             ("BASE ENCODE",   [("owlsec",          "Text→Base64",  "b3dsc2Vj"),
-                                ("owlsec",          "Text→Base32",  "N5XCAZBT"),
-                                ("owlsec",          "Text→Base85",  "Z6VaH!-")]),
+                                ("owlsec",          "Text→Base32",  "N53WY43FMM======"),
+                                ("owlsec",          "Text→Base85",  "Z+C2SWn%")]),
             ("URL / HTML",    [("hello world!",    "Text→URL",     "hello%20world%21"),
                                 ("<b>hi</b>",       "Text→HTML",    "&lt;b&gt;hi&lt;/b&gt;")]),
             ("CIPHER",        [("Hello",           "ROT13",        "Uryyb"),
@@ -691,7 +692,7 @@ class OConvertX(tk.Tk):
         method = self._v_conv.get()
         fn     = CONV_MAP.get(method)
 
-        if not inp.strip():
+        if not inp.strip() and method not in ("Now (Unix Timestamp)", "Generate UUIDs", "Lorem Ipsum Generator"):
             self._set_status("Input is empty.", OR)
             return
         if not fn:
@@ -761,10 +762,10 @@ class OConvertX(tk.Tk):
     def _auto_detect(self, text: str) -> Optional[str]:
         """Heuristic format detection."""
         t = text.strip()
-        if re.fullmatch(r"[0-9a-fA-F]+", t) and len(t) % 2 == 0:
-            return "Hex   →  Text"
         if re.fullmatch(r"[01\s]+", t) and all(len(g) == 8 for g in t.split()):
             return "Binary → Text"
+        if re.fullmatch(r"[0-9a-fA-F]+", t) and len(t) % 2 == 0:
+            return "Hex   →  Text"
         try:
             base64.b64decode(t, validate=True)
             if re.fullmatch(r"[A-Za-z0-9+/=]+", t):
@@ -825,21 +826,22 @@ class OConvertX(tk.Tk):
         ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         record = {"ts": ts, "method": method, "input": inp, "output": out}
         self._history.append(record)
-        self._hist_tree.insert("end", "",
+        self._hist_rows[self._hist_tree.insert("", "end",
             values=(ts, method,
                     inp[:70] + ("…" if len(inp) > 70 else ""),
-                    out[:70] + ("…" if len(out) > 70 else "")))
+                    out[:70] + ("…" if len(out) > 70 else "")))] = record
 
     def _on_hist_search_change(self, *_):
         q = self._v_hist_search.get().lower()
         for item in self._hist_tree.get_children():
             self._hist_tree.delete(item)
+        self._hist_rows.clear()
         for rec in self._history:
             if q in rec["method"].lower() or q in rec["input"].lower() or q in rec["output"].lower():
-                self._hist_tree.insert("end", "",
+                self._hist_rows[self._hist_tree.insert("", "end",
                     values=(rec["ts"], rec["method"],
                             rec["input"][:70] + ("…" if len(rec["input"]) > 70 else ""),
-                            rec["output"][:70] + ("…" if len(rec["output"]) > 70 else "")))
+                            rec["output"][:70] + ("…" if len(rec["output"]) > 70 else "")))] = rec
 
     def _sort_history(self, col: str):
         """Sort history treeview by column."""
@@ -852,10 +854,9 @@ class OConvertX(tk.Tk):
         sel = self._hist_tree.selection()
         if not sel:
             return
-        idx = self._hist_tree.index(sel[0])
-        if idx >= len(self._history):
+        rec = self._hist_rows.get(sel[0])
+        if rec is None:
             return
-        rec = self._history[idx]
         self._hist_detail.config(state="normal")
         self._hist_detail.delete("1.0", "end")
         self._hist_detail.insert("end",
@@ -868,10 +869,9 @@ class OConvertX(tk.Tk):
         sel = self._hist_tree.selection()
         if not sel:
             return
-        idx = self._hist_tree.index(sel[0])
-        if idx >= len(self._history):
+        rec = self._hist_rows.get(sel[0])
+        if rec is None:
             return
-        rec = self._history[idx]
         self._input.delete("1.0", "end")
         self._input.insert("end", rec["input"])
         self._quick_select(rec["method"])
@@ -882,10 +882,9 @@ class OConvertX(tk.Tk):
         sel = self._hist_tree.selection()
         if not sel:
             return
-        idx = self._hist_tree.index(sel[0])
         self._hist_tree.delete(sel[0])
-        if idx < len(self._history):
-            self._history.pop(idx)
+        rec = self._hist_rows.pop(sel[0], None)
+        self._history[:] = [r for r in self._history if r is not rec]
 
     # ─── FAVORITES ───────────────────────────────────────────
     def _refresh_favorites(self):
@@ -915,7 +914,7 @@ class OConvertX(tk.Tk):
     def _chain_add(self):
         method = self._v_conv.get()
         self._chain.append(method)
-        self._chain_tree.insert("end", "", values=(len(self._chain), method))
+        self._chain_tree.insert("", "end", values=(len(self._chain), method))
         self._chain_lbl.config(text=" → ".join(
             m[:20] for m in self._chain) or "(empty)")
         self._set_status(f"Added to chain: {method}", BL)

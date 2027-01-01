@@ -1,13 +1,18 @@
+import argparse
 import signal
-import tkinter
-
-from .gui import OConvertX
-
 # ═══════════════════════════════════════════════════════════════
 #  ENTRY POINT
 # ═══════════════════════════════════════════════════════════════
 
 def main():
+    _ap = argparse.ArgumentParser(prog="OConvertX", description="OConvertX desktop application.")
+    _ap.add_argument("-V", "--version", action="version", version="OConvertX 2.0.0")
+    _ap.parse_args()
+    try:
+        import tkinter
+        from .gui import OConvertX
+    except ImportError as e:
+        raise SystemExit(f'OConvertX: cannot open the window, tkinter/X11 libraries are required ({e})')
     try:
         app = OConvertX()
     except tkinter.TclError as e:

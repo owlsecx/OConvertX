@@ -1,3 +1,4 @@
+from __future__ import annotations
 from .deps import Callable, Dict, List, Optional, Path, base64, configparser, csv, datetime, filedialog, json, messagebox, re, scrolledtext, tk, ttk
 from .constants import ASCII_OWL, BG, BL, BORDER, BORDER2, CFG_FILE, CY, DEV, DM, DM2, FONT_BOLD, FONT_LABEL, FONT_MONO, FONT_MONO_S, FONT_SMALL, FONT_SUB, GR, MG, OR, PINK, RD, SB, SB2, SES_FILE, SITE, TEAL, TOOL_NAME, VERSION, WH, YEAR, YL
 from .registry import CONVERSIONS, CONV_GROUPS, CONV_LABELS, CONV_MAP

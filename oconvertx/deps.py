@@ -1,5 +1,13 @@
-import tkinter as tk
-from tkinter import ttk, scrolledtext, filedialog, messagebox, simpledialog
+try:
+    import tkinter as tk
+    from tkinter import ttk, scrolledtext, filedialog, messagebox, simpledialog
+except ImportError:
+    tk = None
+    ttk = None
+    scrolledtext = None
+    filedialog = None
+    messagebox = None
+    simpledialog = None
 import binascii
 import base64
 import json
